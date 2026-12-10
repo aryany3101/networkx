@@ -1201,7 +1201,7 @@ def bellman_ford_predecessor_and_distance(
         returned by the function. The function must accept exactly three
         positional arguments: the two endpoints of an edge and the
         dictionary of edge attributes for that edge. The function must
-        return a number.
+        return a number or None to indicate a hidden edge.
 
     heuristic : bool
         Determines whether to use a heuristic to early detect negative
@@ -1268,14 +1268,9 @@ def bellman_ford_predecessor_and_distance(
     if source not in G:
         raise nx.NodeNotFound(f"Node {source} is not found in the graph")
     weight = _weight_function(G, weight)
-    if G.is_multigraph():
-        if any(
-            weight(u, v, {k: d}) < 0
-            for u, v, k, d in nx.selfloop_edges(G, keys=True, data=True)
-        ):
-            raise nx.NetworkXUnbounded("Negative cycle detected.")
-    else:
-        if any(weight(u, v, d) < 0 for u, v, d in nx.selfloop_edges(G, data=True)):
+    for u in nx.nodes_with_selfloops(G):
+        loop_weight = weight(u, u, G[u][u])
+        if loop_weight is not None and loop_weight < 0:
             raise nx.NetworkXUnbounded("Negative cycle detected.")
 
     dist = {source: 0}
@@ -1319,7 +1314,7 @@ def _bellman_ford(
         The weight of an edge is the value returned by the function. The
         function must accept exactly three positional arguments: the two
         endpoints of an edge and the dictionary of edge attributes for
-        that edge. The function must return a number.
+        that edge. The function must return a number or None to indicate a hidden edge.
 
     pred : dict of lists, optional (default=None)
         dict to store a list of predecessors keyed by that node
@@ -1411,7 +1406,7 @@ def _inner_bellman_ford(
         The weight of an edge is the value returned by the function. The
         function must accept exactly three positional arguments: the two
         endpoints of an edge and the dictionary of edge attributes for
-        that edge. The function must return a number.
+        that edge. The function must return a number or None to indicate a hidden edge.
 
     pred : dict of lists
         dict to store a list of predecessors keyed by that node
@@ -1466,7 +1461,10 @@ def _inner_bellman_ford(
         if all(pred_u not in in_q for pred_u in pred[u]):
             dist_u = dist[u]
             for v, e in G_succ[u].items():
-                dist_v = dist_u + weight(u, v, e)
+                cost = weight(u, v, e)
+                if cost is None:
+                    continue
+                dist_v = dist_u + cost
 
                 if dist_v < dist.get(v, inf):
                     # In this conditional branch we are updating the path with v.
@@ -1535,7 +1533,7 @@ def bellman_ford_path(G, source, target, weight="weight"):
         returned by the function. The function must accept exactly three
         positional arguments: the two endpoints of an edge and the
         dictionary of edge attributes for that edge. The function must
-        return a number.
+        return a number or None to indicate a hidden edge.
 
     Returns
     -------
@@ -1595,7 +1593,7 @@ def bellman_ford_path_length(G, source, target, weight="weight"):
         returned by the function. The function must accept exactly three
         positional arguments: the two endpoints of an edge and the
         dictionary of edge attributes for that edge. The function must
-        return a number.
+        return a number or None to indicate a hidden edge.
 
     Returns
     -------
@@ -1663,7 +1661,7 @@ def single_source_bellman_ford_path(G, source, weight="weight"):
         returned by the function. The function must accept exactly three
         positional arguments: the two endpoints of an edge and the
         dictionary of edge attributes for that edge. The function must
-        return a number.
+        return a number or None to indicate a hidden edge.
 
     Returns
     -------
@@ -1719,7 +1717,7 @@ def single_source_bellman_ford_path_length(G, source, weight="weight"):
         returned by the function. The function must accept exactly three
         positional arguments: the two endpoints of an edge and the
         dictionary of edge attributes for that edge. The function must
-        return a number.
+        return a number or None to indicate a hidden edge.
 
     Returns
     -------
@@ -1786,7 +1784,7 @@ def single_source_bellman_ford(G, source, target=None, weight="weight"):
         returned by the function. The function must accept exactly three
         positional arguments: the two endpoints of an edge and the
         dictionary of edge attributes for that edge. The function must
-        return a number.
+        return a number or None to indicate a hidden edge.
 
     Returns
     -------
@@ -1872,7 +1870,7 @@ def all_pairs_bellman_ford_path_length(G, weight="weight"):
         returned by the function. The function must accept exactly three
         positional arguments: the two endpoints of an edge and the
         dictionary of edge attributes for that edge. The function must
-        return a number.
+        return a number or None to indicate a hidden edge.
 
     Returns
     -------
@@ -1927,7 +1925,7 @@ def all_pairs_bellman_ford_path(G, weight="weight"):
         returned by the function. The function must accept exactly three
         positional arguments: the two endpoints of an edge and the
         dictionary of edge attributes for that edge. The function must
-        return a number.
+        return a number or None to indicate a hidden edge.
 
     Returns
     -------

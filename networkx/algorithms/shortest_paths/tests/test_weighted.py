@@ -501,6 +501,17 @@ class TestMultiSourceDijkstra:
 
 
 class TestBellmanFordAndGoldbergRadzik(WeightedTestBase):
+    @pytest.mark.parametrize("graph_type", [nx.DiGraph, nx.MultiDiGraph])
+    def test_bellman_ford_hidden_edges(self, graph_type):
+        G = nx.path_graph(3, create_using=graph_type)
+        G.add_edge(1, 1)
+
+        def weight(u, v, data):
+            return 0 if (u, v) == (0, 1) else None
+
+        pred, dist = nx.bellman_ford_predecessor_and_distance(G, 0, weight=weight)
+        assert (pred, dist) == ({0: [], 1: [0]}, {0: 0, 1: 0})
+
     def test_single_node_graph(self):
         G = nx.DiGraph()
         G.add_node(0)
